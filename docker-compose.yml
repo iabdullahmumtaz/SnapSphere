@@ -1,0 +1,38 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - snapsphere_mongo:/data/db
+    ports:
+      - "27019:27017"
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    ports:
+      - "6021:6021"
+    environment:
+      PORT: 6021
+      MONGODB_URI: mongodb://mongo:27017/snapsphere
+      JWT_SECRET: ${JWT_SECRET:-snapsphere-dev-secret}
+      CLIENT_URL: http://localhost:5021
+    volumes:
+      - snapsphere_uploads:/app/uploads
+    depends_on:
+      - mongo
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:6021
+    restart: unless-stopped
+    ports:
+      - "5021:80"
+    depends_on:
+      - backend
+
+volumes:
+  snapsphere_mongo:
+  snapsphere_uploads:
